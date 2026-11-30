@@ -1,0 +1,39 @@
+{
+  "name": "subscription-manager-desktop",
+  "productName": "مدیریت اشتراک",
+  "version": "1.0.0",
+  "description": "نرم‌افزار دسکتاپ ویندوز برای مدیریت فروش اشتراک (API فروش عمده)",
+  "main": "main.js",
+  "author": "Subscription Manager",
+  "license": "UNLICENSED",
+  "scripts": {
+    "prepare-web": "node scripts/copy-web.js",
+    "start": "npm run prepare-web && electron .",
+    "dist": "npm run prepare-web && electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.subman.desktop",
+    "productName": "SubscriptionManager",
+    "artifactName": "SubscriptionManager-${version}-${target}.${ext}",
+    "directories": { "output": "release" },
+    "files": ["main.js", "preload.js", "app/**/*"],
+    "asar": true,
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "language": "1065"
+    }
+  }
+}
