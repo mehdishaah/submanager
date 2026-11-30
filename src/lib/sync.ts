@@ -54,6 +54,7 @@ export function syncList(): Promise<ListSyncResult> {
     let offset = 0;
     let total = Infinity;
     let pages = 0;
+    let complete = true;
     const seen = new Set<string>();
     const now = nowSec();
     while (offset < total && pages < 300) {
@@ -76,17 +77,28 @@ export function syncList(): Promise<ListSyncResult> {
       list.forEach((s) => typeof s.username === 'string' && seen.add(s.username));
       offset += list.length;
     }
+    if (offset < total) complete = false;
     // اشتراک‌های محلی که در فهرست نیامدند: فهرست ممکن است کش باشد، پس با info راستی‌آزمایی می‌شوند
     const unseen = allServices().filter((s) => !seen.has(s.username)).map((s) => s.username).slice(0, 30);
+    const verified = new Set<string>();
     let missing = 0;
     await mapLimit(unseen, 3, async (u) => {
       try {
         if ((await refreshOne(u)) === 'missing') missing++;
+        else verified.add(u);
       } catch (e) {
         if (isFatal(e)) throw e;
         logWarn(`راستی‌آزمایی ${u} ناموفق بود`);
       }
     });
+    // clients فهرست مرجع سرویس‌های موجود است. رکوردهای مالی حذف نمی‌شوند، اما
+    // اشتراک پولی غایب از فهرست از شمارش وضعیت فعلی کنار گذاشته می‌شود.
+    // تست‌ها را عمداً از reconciliation مستثنا می‌کنیم چون بعضی پنل‌ها آن‌ها را
+    // در clients برنمی‌گردانند؛ حذف‌شده‌های محلی نیز به تاریخچه دست‌نخورده می‌مانند.
+    if (complete) {
+      const absent = allServices().filter((s) => !s.is_test && !seen.has(s.username) && !verified.has(s.username)).map((s) => s.username);
+      markMissing(absent, true);
+    }
     logInfo(`همگام‌سازی فهرست: ${seen.size} اشتراک از ${Number.isFinite(total) ? total : '?'}`);
     return { total: Number.isFinite(total) ? total : seen.size, fetched: seen.size, missing };
   })().finally(() => {

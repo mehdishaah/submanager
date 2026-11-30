@@ -48,8 +48,11 @@ export function periodStats(all: Svc[], range: Range): PeriodStats {
   for (const s of all) {
     if (!inRange(s.created_at, range)) continue;
     st.count++;
-    if (s.is_test) st.testCount++;
-    else st.paidCount++;
+    // حذف‌شده‌ها در فروش/هزینه/سود تاریخی می‌مانند، اما تعداد فروش زنده را بالا نمی‌برند.
+    if (!s.deleted) {
+      if (s.is_test) st.testCount++;
+      else st.paidCount++;
+    }
     if (s.sale_price != null) st.sales += s.sale_price;
     const c = costEff(s);
     if (c != null) st.cost += c;
@@ -141,7 +144,7 @@ export function currentTotals(all: Svc[]): Totals {
   const now = nowSec();
   const t: Totals = { total: 0, active: 0, expired: 0, disabled: 0, limited: 0, onHold: 0, usedBytes: 0, expiringSoon: [] };
   for (const s of all) {
-    if (s.deleted) continue;
+    if (s.deleted || (s.remote_missing && !s.is_test)) continue;
     t.total++;
     t.usedBytes += s.used_traffic || 0;
     const e = effStatus(s, now);
