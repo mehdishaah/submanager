@@ -11,7 +11,7 @@ import { getRange, inRange, type PeriodKey } from '../lib/period';
 import { daysLeftOf, fmtDate, gbText, num, toman, fmtDateTime } from '../lib/format';
 import { checkPending, dismissPending, linkPending, type PendingCheck } from '../lib/ops';
 
-type Filter = 'all' | 'active' | 'disabled' | 'expired' | 'limited' | 'test' | 'paid';
+type Filter = 'all' | 'active' | 'disabled' | 'expired' | 'limited' | 'test' | 'paid' | 'deleted';
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'همه' },
   { key: 'active', label: 'فعال' },
@@ -20,11 +20,14 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'limited', label: 'اتمام حجم' },
   { key: 'test', label: 'تست' },
   { key: 'paid', label: 'پولی' },
+  { key: 'deleted', label: 'حذف‌شده‌ها' },
 ];
 const PAGE = 50;
 
 function match(s: Svc, f: Filter): boolean {
   const e: EffStatus = effStatus(s);
+  if (f === 'deleted') return !!s.deleted;
+  if (s.deleted) return false;
   switch (f) {
     case 'active': return e === 'active' || e === 'on_hold';
     case 'disabled': return e === 'disabled';
@@ -50,7 +53,7 @@ export default function Subscriptions() {
     if (configured) void runListSync(30);
   }, [configured]);
 
-  const all = useMemo(() => allServices(false), [version]);
+  const all = useMemo(() => allServices(true), [version]);
   const pending = useMemo(() => listPending(), [version]);
   const range = useMemo(() => getRange(period), [period]);
   const inPeriod = useMemo(() => all.filter((s) => inRange(s.created_at, range)), [all, range]);
@@ -64,7 +67,7 @@ export default function Subscriptions() {
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE));
   const view = rows.slice(page * PAGE, page * PAGE + PAGE);
   const usedFiltered = rows.reduce((a, s) => a + (s.used_traffic || 0), 0);
-  const usedAll = all.reduce((a, s) => a + (s.used_traffic || 0), 0);
+  const usedAll = all.reduce((a, s) => a + (!s.deleted && !s.remote_missing ? s.used_traffic || 0 : 0), 0);
 
   const doRefresh = async () => {
     const r = await runFullRefresh();
@@ -124,7 +127,7 @@ export default function Subscriptions() {
             <table className="w-full min-w-[1180px] text-sm">
               <thead className="sticky top-0 z-10 bg-slate-50 text-xs text-slate-500">
                 <tr>
-                  {['نام کاربری', 'مشتری / توضیحات', 'پلن', 'حجم (مصرف / کل)', 'شروع', 'پایان', 'وضعیت', 'فروش', 'هزینه', 'سود خالص'].map((h) => (
+                  {['نام کاربری', 'مشتری / توضیحات', 'پلن', 'حجم (مصرف / کل)', 'شروع', 'پایان', 'وضعیت', 'فروش', 'هزینه خالص', 'برگشت', 'سود خالص'].map((h) => (
                     <th key={h} className="whitespace-nowrap px-3 py-3 text-start font-medium first:ps-5 last:pe-5">{h}</th>
                   ))}
                 </tr>
@@ -160,13 +163,14 @@ function Row({ s, onOpen }: { s: Svc; onOpen: () => void }) {
   const profit = profitOf(s);
   const stale = s.remote_missing;
   return (
-    <tr onClick={onOpen} className="cursor-pointer transition hover:bg-indigo-50/40">
+    <tr onClick={onOpen} className={clsx('cursor-pointer transition hover:bg-indigo-50/40', s.deleted && 'bg-rose-50/40')}>
       <td className="px-3 py-3 ps-5">
         <div className="ltr flex items-center gap-2 font-mono text-[13px] font-bold text-slate-900">
           {s.username}
         </div>
         <div className="mt-1 flex gap-1">
           {s.is_test ? <Badge tone="violet">تست</Badge> : null}
+          {s.deleted ? <Badge tone="red">حذف‌شده</Badge> : null}
           {s.unlimited ? <Badge tone="blue">نامحدود</Badge> : null}
           {stale ? <Badge tone="red">یافت نشد در API</Badge> : null}
         </div>
@@ -192,6 +196,7 @@ function Row({ s, onOpen }: { s: Svc; onOpen: () => void }) {
       <td className="px-3 py-3"><StatusBadge s={s} /></td>
       <td className="whitespace-nowrap px-3 py-3 tabular-nums">{s.sale_price != null ? toman(s.sale_price) : <Unrec />}</td>
       <td className="whitespace-nowrap px-3 py-3 tabular-nums">{costEff(s) != null ? toman(costEff(s)) : <Unrec />}</td>
+      <td className="whitespace-nowrap px-3 py-3 tabular-nums">{s.deleted ? toman(s.refund ?? 0) : '—'}</td>
       <td className="whitespace-nowrap px-3 py-3 pe-5 font-semibold tabular-nums">
         {profit != null ? <span className={profit < 0 ? 'text-rose-600' : 'text-emerald-600'}>{toman(profit)}</span> : <Unrec />}
       </td>

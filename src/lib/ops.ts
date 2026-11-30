@@ -179,6 +179,8 @@ export interface CreateInput {
   customer: string;
   note: string;
   plan: { id: number; name: string } | null;
+  planName?: string | null;
+  pricing: MeResult;
   sale: number | null;
 }
 export interface CreateOutcome extends Outcome {
@@ -194,19 +196,13 @@ export async function createSubscription(inp: CreateInput): Promise<CreateOutcom
   if (creating) return { status: 'failed', message: 'ساخت اشتراک قبلی هنوز در حال انجام است.' };
   creating = true;
   const started = nowSec();
-  let me: MeResult;
-  try {
-    // قیمت و موجودی تازه، پیش از ارسال درخواست مالی
-    me = (await getMe()).result;
-  } catch (e) {
-    creating = false;
-    return { status: 'failed', message: e instanceof ApiError ? `ساخت انجام نشد (درخواستی ارسال نشد): ${e.message}` : 'ساخت انجام نشد.' };
-  }
-  const estCost = inp.test ? me.prices.test : formulaPrice(me, inp.gig, inp.day);
+  // قیمت‌ها و موجودی از آخرین پاسخ me ذخیره‌شده در تنظیمات/حافظه برنامه می‌آیند؛
+  // از درخواست تکراری me یا price در جریان ساخت استفاده نمی‌کنیم.
+  const estCost = inp.test ? inp.pricing.prices.test : formulaPrice(inp.pricing, inp.gig, inp.day);
   const pendingId = addPending({
-    started_at: started, is_test: inp.test ? 1 : 0, gig: inp.test ? me.limits.test_gig : inp.gig, day: inp.test ? me.limits.test_day : inp.day,
-    known: JSON.stringify(allServices(true).map((s) => s.username)), balance_before: me.balance,
-    customer: inp.customer, note: inp.note, plan_id: inp.plan?.id ?? null, plan_name: inp.plan?.name ?? null,
+    started_at: started, is_test: inp.test ? 1 : 0, gig: inp.test ? inp.pricing.limits.test_gig : inp.gig, day: inp.test ? inp.pricing.limits.test_day : inp.day,
+    known: JSON.stringify(allServices(true).map((s) => s.username)), balance_before: inp.pricing.balance,
+    customer: inp.customer, note: inp.note, plan_id: inp.plan?.id ?? null, plan_name: inp.plan?.name ?? inp.planName ?? null,
     sale_price: inp.sale, est_cost: estCost, status: 'unknown',
   });
   try {
@@ -218,11 +214,11 @@ export async function createSubscription(inp: CreateInput): Promise<CreateOutcom
       { fresh: true, now: nowSec() },
     );
     const username = String(s.username);
-    const charged = num_(s.charged) ?? num_(s.price);
-    const cost = charged ?? (inp.test ? me.prices.test : null);
+    const responseCost = num_(s.charged) ?? (inp.test ? null : num_(s.price));
+    const cost = responseCost ?? estCost;
     patchService(username, {
-      customer: inp.customer, note: inp.note, plan_id: inp.plan?.id ?? null, plan_name: inp.plan?.name ?? null,
-      sale_price: inp.sale ?? (inp.test ? 0 : null), cost, cost_src: num_(s.charged) != null ? 'api' : 'estimated',
+      customer: inp.customer, note: inp.note, plan_id: inp.plan?.id ?? null, plan_name: inp.plan?.name ?? inp.planName ?? null,
+      sale_price: inp.sale ?? (inp.test ? 0 : null), cost, cost_src: responseCost != null ? 'api' : 'estimated',
       fin_gig: num_(s.gig), fin_day: num_(s.day), fin_at: nowSec(),
     });
     deletePending(pendingId);

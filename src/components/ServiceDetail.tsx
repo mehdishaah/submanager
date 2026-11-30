@@ -3,7 +3,7 @@ import { ArrowUpFromLine, CalendarPlus, Copy, History, Link2, Power, RefreshCw, 
 import { Alert, Badge, Button, Field, Input, Modal, NumberInput, Progress, Select, Spinner, Textarea } from './ui';
 import { QrPanel, StatusBadge } from './common';
 import { useApp } from '../store/AppContext';
-import { getService, listLedger, listPlans, patchService, type Svc } from '../lib/db';
+import { getService, listLedger, listPlans, patchService, type Plan, type Svc } from '../lib/db';
 import { refreshOne } from '../lib/sync';
 import { formulaPrice, ApiError } from '../lib/api';
 import { changeSubLink, deleteService, renewService, setServiceStatus, upgradeSize, upgradeTime, verifyService, type Outcome } from '../lib/ops';
@@ -165,21 +165,35 @@ function Info({ label, value, sub, ltr }: { label: string; value: ReactNode; sub
 
 // ───────── ویرایش اطلاعات محلی ─────────
 function EditForm({ s, readOnly }: { s: Svc; readOnly: boolean }) {
-  const { toast, confirm } = useApp();
+  const { toast, confirm, me } = useApp();
   const plans = useMemo(() => listPlans(), []);
+  const initialPlanId = s.plan_id != null ? String(s.plan_id) : s.plan_name ? 'legacy' : '';
+  const estimateCost = (p: Plan | null) => {
+    if (!me) return null;
+    if (s.is_test) return me.prices.test;
+    const gig = s.fin_gig ?? (s.unlimited ? 0 : s.data_limit > 0 ? s.data_limit / 1073741824 : p?.gig ?? null);
+    const measuredDays = totalDays(s);
+    const day = s.fin_day ?? (measuredDays > 0 ? measuredDays : p?.day ?? null);
+    return gig != null && day != null && day > 0 ? formulaPrice(me, gig, day) : null;
+  };
+  const initiallyEstimated = s.cost == null && !!initialPlanId ? estimateCost(plans.find((p) => String(p.id) === initialPlanId) ?? null) : null;
   const [customer, setCustomer] = useState(s.customer);
   const [note, setNote] = useState(s.note);
-  const [planId, setPlanId] = useState<string>(s.plan_id != null ? String(s.plan_id) : s.plan_name ? 'legacy' : '');
+  const [planId, setPlanId] = useState<string>(initialPlanId);
   const [sale, setSale] = useState<number | null>(s.sale_price);
-  const [cost, setCost] = useState<number | null>(s.cost);
+  const [cost, setCost] = useState<number | null>(s.cost ?? initiallyEstimated);
+  const [costSrc, setCostSrc] = useState<string | null>(s.cost_src ?? (initiallyEstimated != null ? 'estimated' : null));
 
   const planName = () => (planId === 'legacy' ? s.plan_name : plans.find((p) => String(p.id) === planId)?.name ?? null);
   const dirty = customer !== s.customer || note !== s.note || planName() !== s.plan_name || sale !== s.sale_price || cost !== s.cost;
 
   const onPlan = (v: string) => {
     setPlanId(v);
-    const p = plans.find((x) => String(x.id) === v);
+    const p = plans.find((x) => String(x.id) === v) ?? null;
     if (p && sale == null) setSale(p.price);
+    const estimated = estimateCost(p);
+    setCost(estimated);
+    setCostSrc(estimated == null ? null : 'estimated');
   };
 
   const save = async () => {
@@ -193,7 +207,7 @@ function EditForm({ s, readOnly }: { s: Svc; readOnly: boolean }) {
       customer: customer.trim(), note: note.trim(),
       plan_id: p ? p.id : planId === 'legacy' ? s.plan_id : null,
       plan_name: planName(),
-      sale_price: sale, cost, cost_src: cost !== s.cost ? (cost == null ? null : 'manual') : s.cost_src,
+      sale_price: sale, cost, cost_src: costSrc,
     });
     toast('success', 'اطلاعات ذخیره شد.');
   };
@@ -218,7 +232,7 @@ function EditForm({ s, readOnly }: { s: Svc; readOnly: boolean }) {
         </Field>
         <Field label="توضیحات" className="md:col-span-2"><Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="یادداشت دلخواه…" rows={2} disabled={readOnly} /></Field>
         <Field label="قیمت فروش" hint={s.sale_price == null ? 'ثبت‌نشده' : undefined}><NumberInput money suffix="تومان" value={sale} onChange={setSale} placeholder="ثبت‌نشده" disabled={readOnly} /></Field>
-        <Field label="هزینه ساخت" hint={s.cost == null ? 'ثبت‌نشده — اگر هزینه را می‌دانید وارد کنید' : srcLabel ? `منبع: ${srcLabel}` : undefined}><NumberInput money suffix="تومان" value={cost} onChange={setCost} placeholder="ثبت‌نشده" disabled={readOnly} /></Field>
+        <Field label="هزینه ساخت" hint={s.cost == null ? (cost != null ? 'هزینه از حجم/مدت اشتراک و تعرفه ذخیره‌شده API محاسبه شده است؛ قابل ویرایش است.' : 'ثبت‌نشده — پلن را انتخاب کنید یا مبلغ را دستی وارد کنید') : srcLabel ? `منبع: ${srcLabel}` : undefined}><NumberInput money suffix="تومان" value={cost} onChange={(v) => { setCost(v); setCostSrc(v == null ? null : 'manual'); }} placeholder="ثبت‌نشده" disabled={readOnly} /></Field>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2 rounded-xl bg-slate-50 px-4 py-3 text-sm">
         <span className="text-slate-500">سود خالص: {profit != null ? <b className={profit < 0 ? 'text-rose-600' : 'text-emerald-600'}>{toman(profit)}</b> : <b className="text-slate-400">ثبت‌نشده</b>}</span>
@@ -270,7 +284,7 @@ function ActionModal({ s, action, onClose, onDeleted }: { s: Svc; action: Action
   const [rGig, setRGig] = useState<number | null>(s.unlimited ? 0 : Math.round(((s.data_limit || 0) / 1073741824) * 100) / 100 || 10);
   const [rDay, setRDay] = useState<number | null>(30);
   const [sale, setSale] = useState<number | null>(null);
-  const [removeSale, setRemoveSale] = useState((s.sale_price ?? 0) > 0);
+  const [removeSale, setRemoveSale] = useState(false);
 
   const perDay = s.unlimited ? me?.prices.unlimited_per_day ?? 0 : me?.prices.per_day ?? 0;
   const est = (() => {

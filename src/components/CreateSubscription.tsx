@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { AlertTriangle, CheckCircle2, Copy, FlaskConical, Layers, Wallet } from 'lucide-react';
 import { Alert, Badge, Button, Card, Field, Input, Modal, NumberInput, Spinner, Textarea } from './ui';
 import { QrPanel } from './common';
 import { useApp } from '../store/AppContext';
 import { getService, listPlans, type Plan, type Svc } from '../lib/db';
-import { api, ApiError, formulaPrice } from '../lib/api';
+import { ApiError, formulaPrice } from '../lib/api';
 import { createSubscription, type CreateOutcome } from '../lib/ops';
 import { copyText } from '../lib/platform';
 import { fmtDateTime, gbText, num, toman } from '../lib/format';
@@ -13,10 +13,11 @@ import { fmtDateTime, gbText, num, toman } from '../lib/format';
 type Mode = 'paid' | 'test';
 
 export default function CreateSubscription({ onClose }: { onClose: () => void }) {
-  const { me, meError, meLoading, refreshMe, version, go, confirm, toast } = useApp();
+  const { me, meError, meLoading, refreshMe, adjustMeBalance, version, go, confirm, toast } = useApp();
   const plans = useMemo(() => listPlans(), [version]);
   const [mode, setMode] = useState<Mode>('paid');
   const [plan, setPlan] = useState<Plan | null>(null);
+  const [customSelected, setCustomSelected] = useState(false);
   const [gig, setGig] = useState<number | null>(null);
   const [day, setDay] = useState<number | null>(null);
   const [sale, setSale] = useState<number | null>(null);
@@ -25,25 +26,28 @@ export default function CreateSubscription({ onClose }: { onClose: () => void })
   const [busy, setBusy] = useState(false);
   const [out, setOut] = useState<CreateOutcome | null>(null);
   const [created, setCreated] = useState<Svc | null>(null);
-  const [quote, setQuote] = useState<{ price: number; enough: boolean } | null>(null);
-  const [quoteBusy, setQuoteBusy] = useState(false);
 
-  useEffect(() => {
-    void refreshMe();
-  }, [refreshMe]);
 
   const pickPlan = (p: Plan) => {
     setPlan(p);
+    setCustomSelected(false);
     setGig(p.gig);
     setDay(p.day);
     setSale(p.price);
+  };
+  const pickCustom = () => {
+    setPlan(null);
+    setCustomSelected(true);
+    setGig((current) => current ?? L?.min_gig ?? 0.5);
+    setDay((current) => current ?? L?.min_day ?? 1);
+    setSale(null);
   };
 
   const L = me?.limits;
   const err = (() => {
     if (!me || !L) return null;
     if (mode === 'test') return L.test_enabled ? null : 'ساخت اشتراک تست در این ربات غیرفعال است.';
-    if (!plan) return 'ابتدا یکی از پلن‌ها را انتخاب کنید.';
+    if (!plan && !customSelected) return 'ابتدا یک پلن یا گزینه سفارشی را انتخاب کنید.';
     if (gig == null || day == null) return 'حجم و مدت را وارد کنید.';
     if (gig === 0) {
       if (!L.unlimited_enabled) return 'اشتراک نامحدود برای این ربات فعال نیست.';
@@ -57,32 +61,11 @@ export default function CreateSubscription({ onClose }: { onClose: () => void })
   const testLeft = L ? L.max_tests - L.tests_used : null;
   const testBlocked = mode === 'test' && L && (!L.test_enabled || (testLeft != null && testLeft <= 0));
 
-  // قیمت دقیق از endpoint «price» (بدون خرید)؛ در صورت خطا، فرمول مستندات
-  useEffect(() => {
-    setQuote(null);
-    if (mode !== 'paid' || !me || err || gig == null || day == null) return;
-    let alive = true;
-    setQuoteBusy(true);
-    const t = setTimeout(async () => {
-      try {
-        const r = await api<{ price: number; enough: boolean }>('price', { gig, day }, { http: 'GET', timeout: 20000 });
-        if (alive) setQuote({ price: r.result.price, enough: r.result.enough });
-      } catch {
-        /* از فرمول استفاده می‌شود */
-      } finally {
-        if (alive) setQuoteBusy(false);
-      }
-    }, 450);
-    return () => {
-      alive = false;
-      clearTimeout(t);
-    };
-  }, [mode, gig, day, me, err]);
-
-  const cost = !me ? null : mode === 'test' ? me.prices.test : quote ? quote.price : gig != null && day != null && !err ? formulaPrice(me, gig, day) : null;
+  // محاسبه محلی و آنی از آخرین تعرفه‌ای که متد me در تنظیمات/شروع برنامه دریافت کرده است.
+  const cost = !me ? null : mode === 'test' ? me.prices.test : gig != null && day != null && !err ? formulaPrice(me, gig, day) : null;
   const effSale = mode === 'test' ? sale ?? 0 : sale;
   const profit = cost != null && effSale != null ? effSale - cost : null;
-  const custom = plan && (gig !== plan.gig || day !== plan.day);
+  const custom = customSelected || (!!plan && (gig !== plan.gig || day !== plan.day));
   const notEnough = me && cost != null && cost > me.balance;
 
   const submit = async () => {
@@ -92,7 +75,7 @@ export default function CreateSubscription({ onClose }: { onClose: () => void })
       confirmText: 'بله، بساز',
       body: (
         <div className="space-y-1.5">
-          <div>{mode === 'test' ? `اشتراک تست (${num(me.limits.test_gig, 2)} گیگ / ${num(me.limits.test_day)} روز)` : `اشتراک ${gig === 0 ? 'نامحدود' : gbText(gig)} / ${num(day)} روز${custom ? ' (سفارشی)' : ''} · پلن ${plan?.name}`}</div>
+          <div>{mode === 'test' ? `اشتراک تست (${num(me.limits.test_gig, 2)} گیگ / ${num(me.limits.test_day)} روز)` : `اشتراک ${gig === 0 ? 'نامحدود' : `${num(gig, 2)} گیگ`} / ${num(day)} روز${custom ? ' (سفارشی)' : ` · پلن ${plan?.name}`}`}</div>
           <div>مبلغ کسر از کیف پول: <b>{toman(cost)}</b></div>
           <div className="text-xs text-slate-500">این عملیات مالی است و پس از تأیید از موجودی شما کسر می‌شود.</div>
         </div>
@@ -101,12 +84,13 @@ export default function CreateSubscription({ onClose }: { onClose: () => void })
     if (!ok) return;
     setBusy(true);
     const r = await createSubscription({
-      test: mode === 'test', gig: gig ?? 0, day: day ?? 0, customer: customer.trim(), note: note.trim(),
-      plan: mode === 'paid' && plan ? { id: plan.id, name: plan.name } : null, sale: effSale,
+      test: mode === 'test', gig: gig ?? 0, day: day ?? 0, customer: customer.trim(), note: note.trim(), pricing: me,
+      plan: mode === 'paid' && plan ? { id: plan.id, name: plan.name } : null,
+      planName: mode === 'paid' && customSelected ? 'سفارشی' : null, sale: effSale,
     });
     setBusy(false);
     setOut(r);
-    void refreshMe();
+    if (r.status === 'success' && r.cost != null) adjustMeBalance(-r.cost);
     if (r.status === 'success' && r.username) setCreated(getService(r.username));
   };
 
@@ -191,22 +175,23 @@ export default function CreateSubscription({ onClose }: { onClose: () => void })
                   <span>۱. انتخاب پلن <span className="text-rose-500">*</span></span>
                   <button className="text-xs text-indigo-600 hover:underline" onClick={() => { onClose(); go('plans'); }}>مدیریت پلن‌ها</button>
                 </div>
-                {plans.length === 0 ? (
-                  <Alert tone="amber">هنوز پلنی تعریف نکرده‌اید. برای ساخت اشتراک پولی ابتدا از منوی «پلن‌ها» یک پلن بسازید.</Alert>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
-                    {plans.map((p) => (
-                      <button key={p.id} onClick={() => pickPlan(p)} className={clsx('rounded-xl border p-3 text-start transition', plan?.id === p.id ? 'border-indigo-500 bg-indigo-50 ring-4 ring-indigo-500/10' : 'border-slate-200 hover:border-indigo-300')}>
-                        <div className="truncate text-sm font-bold text-slate-900">{p.name}</div>
-                        <div className="mt-1 text-xs text-slate-500">{p.gig === 0 ? 'نامحدود' : `${num(p.gig, 2)} گیگ`} · {num(p.day)} روز</div>
-                        <div className="mt-1 text-xs font-semibold text-indigo-700">{toman(p.price)}</div>
-                      </button>
-                    ))}
-                  </div>
-                )}
+                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
+                  {plans.map((p) => (
+                    <button key={p.id} onClick={() => pickPlan(p)} className={clsx('rounded-xl border p-3 text-start transition', plan?.id === p.id && !customSelected ? 'border-indigo-500 bg-indigo-50 ring-4 ring-indigo-500/10' : 'border-slate-200 hover:border-indigo-300')}>
+                      <div className="truncate text-sm font-bold text-slate-900">{p.name}</div>
+                      <div className="mt-1 text-xs text-slate-500">{p.gig === 0 ? 'نامحدود' : `${num(p.gig, 2)} گیگ`} · {num(p.day)} روز</div>
+                      <div className="mt-1 text-xs font-semibold text-indigo-700">{toman(p.price)}</div>
+                    </button>
+                  ))}
+                  <button onClick={pickCustom} className={clsx('rounded-xl border p-3 text-start transition', customSelected ? 'border-indigo-500 bg-indigo-50 ring-4 ring-indigo-500/10' : 'border-dashed border-slate-300 hover:border-indigo-300')}>
+                    <div className="text-sm font-bold text-slate-900">سفارشی / دلخواه</div>
+                    <div className="mt-1 text-xs text-slate-500">انتخاب حجم و مدت دلخواه</div>
+                    <div className="mt-1 text-xs font-semibold text-indigo-700">محاسبه خودکار هزینه</div>
+                  </button>
+                </div>
               </div>
 
-              {plan && (
+              {(plan || customSelected) && (
                 <>
                   <div>
                     <div className="mb-2 flex items-center gap-2 text-[13px] font-medium text-slate-700">۲. حجم و مدت {custom && <Badge tone="violet">سفارشی</Badge>}</div>
@@ -232,14 +217,14 @@ export default function CreateSubscription({ onClose }: { onClose: () => void })
             </Card>
           )}
 
-          {(mode === 'test' || plan) && (
+          {(mode === 'test' || plan || customSelected) && (
             <>
               <div>
                 <div className="mb-2 text-[13px] font-medium text-slate-700">{mode === 'paid' ? '۳. ' : '۱. '}مبلغ فروش و سود</div>
                 <div className="grid gap-3 md:grid-cols-[1fr_1.4fr]">
                   <Field label={mode === 'test' ? 'قیمت فروش (اختیاری)' : 'قیمت فروش'}><NumberInput money suffix="تومان" value={sale} onChange={setSale} placeholder={mode === 'test' ? '۰' : 'ثبت‌نشده'} /></Field>
                   <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center">
-                    <div><div className="text-[11px] text-slate-500">هزینه ساخت {mode === 'paid' && quote ? '(API)' : ''}</div><div className="mt-1 text-sm font-bold tabular-nums">{quoteBusy ? <Spinner className="mx-auto size-4" /> : toman(cost)}</div></div>
+                    <div><div className="text-[11px] text-slate-500">هزینه ساخت {mode === 'paid' ? '(تعرفه ذخیره‌شده API)' : '(API)'}</div><div className="mt-1 text-sm font-bold tabular-nums">{toman(cost)}</div></div>
                     <div><div className="text-[11px] text-slate-500">فروش</div><div className="mt-1 text-sm font-bold tabular-nums">{effSale != null ? toman(effSale) : '—'}</div></div>
                     <div><div className="text-[11px] text-slate-500">سود تخمینی</div><div className={clsx('mt-1 text-sm font-bold tabular-nums', profit != null && (profit < 0 ? 'text-rose-600' : 'text-emerald-600'))}>{profit != null ? toman(profit) : '—'}</div></div>
                   </div>
