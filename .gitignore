@@ -3,3 +3,8 @@ dist
 desktop/app
 desktop/release
 desktop/node_modules
+android/
+*.keystore
+*.jks
+.env
+.env.local
