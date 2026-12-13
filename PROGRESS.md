@@ -44,15 +44,16 @@
 - **Goal**: Harden Android config, add permissions, configure backup/restore, versioning, default icon.
 - **Expected Result**: Configured Android project, permissions correct, version matches desktop.
 - **Done**: 
+  - [x] Update AndroidManifest.xml with permissions
+  - [x] Create backup_rules.xml
+  - [x] Update app/build.gradle.kts (minSdk, targetSdk, version)
+  - [x] Update capacitor.config.ts
+  - [x] Update MainActivity.java for KeystoreModule
+  - [x] Update gradle.properties
+  - [x] Verify sync and gradle build
 - **Remaining**: 
-  - [ ] Update AndroidManifest.xml with permissions
-  - [ ] Create backup_rules.xml
-  - [ ] Update app/build.gradle.kts (minSdk, targetSdk, version)
-  - [ ] Update capacitor.config.ts
-  - [ ] Update MainActivity.java for KeystoreModule
-  - [ ] Update gradle.properties
-  - [ ] Verify sync and gradle build
-- **Next Step**: 
+- **Next Step**: Phase 3 - Backup/Restore Data Transfer
+- **Acceptance**: ✅ npx cap sync android succeeds; ./gradlew :app:assembleDebug succeeds; APK installs on emulator, app runs, no permission crashes.
 
 ---
 

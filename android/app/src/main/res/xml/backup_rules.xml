@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content xmlns:android="http://schemas.android.com/apk/res/android">
+    <include domain="database" path="subman" />
+    <include domain="sharedpref" path="subman_prefs.xml" />
+    <exclude domain="sharedpref" path="subman_prefs.xml" key="subman_api_key" />
+</full-backup-content>
