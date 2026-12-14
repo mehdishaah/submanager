@@ -25,6 +25,9 @@ jobs:
       - name: Install Android SDK components
         run: |
           yes | sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+      - name: Accept Android SDK licenses
+        run: |
+          yes | sdkmanager --licenses
       - name: Install npm dependencies
         run: npm ci
       - name: Build web app
