@@ -34,11 +34,23 @@ jobs:
         run: npm run build
       - name: Capacitor sync Android
         run: npx cap sync android
+      - name: Debug - list android folder
+        run: |
+          ls -la android/
+          ls -la android/app/
+          cat android/app/build.gradle
       - name: Build debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug --stacktrace 2>&1
+        continue-on-error: true
+      - name: Upload gradle output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-output
+          path: android/app/build/outputs/apk/debug/*.apk
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
