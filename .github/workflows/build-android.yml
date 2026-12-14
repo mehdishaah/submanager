@@ -26,26 +26,13 @@ jobs:
         run: npm ci
       - name: Build web app
         run: npm run build
-      - name: Capacitor doctor (debug)
-        run: npx cap doctor
-        continue-on-error: true
-      - name: Capacitor add Android platform
-        run: |
-          npx cap add android 2>&1
-          echo '--- cap add android exit code: $?'
-          ls -la android/
       - name: Capacitor sync Android
         run: npx cap sync android
       - name: Build debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace 2>&1
-        continue-on-error: true
-      - name: Debug - check for APK
-        run: |
-          find android -name '*.apk' -type f 2>/dev/null || echo 'No APK found'
-          ls -la android/app/build/outputs/apk/debug/ 2>/dev/null || echo 'Debug output folder not found'
+          ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
