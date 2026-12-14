@@ -30,7 +30,7 @@ jobs:
         run: npx cap doctor
         continue-on-error: true
       - name: Capacitor add Android platform
-        run: npx cap add android --force
+        run: npx cap add android
       - name: Capacitor sync Android
         run: npx cap sync android
       - name: Build debug APK
