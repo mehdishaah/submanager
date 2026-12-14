@@ -43,14 +43,10 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace 2>&1
-        continue-on-error: true
-      - name: Upload gradle output
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: gradle-output
-          path: android/app/build/outputs/apk/debug/*.apk
+          ./gradlew assembleDebug --stacktrace
+      - name: Find APK
+        run: |
+          find android -name '*.apk' -type f 2>/dev/null
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
