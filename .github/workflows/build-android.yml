@@ -31,10 +31,9 @@ jobs:
         continue-on-error: true
       - name: Capacitor add Android platform
         run: |
-          npx cap add android 2>&1 || true
+          npx cap add android 2>&1
           echo '--- cap add android exit code: $?'
-          ls -la android/ 2>/dev/null || echo 'android folder not found'
-        continue-on-error: true
+          ls -la android/
       - name: Capacitor sync Android
         run: npx cap sync android
       - name: Build debug APK
