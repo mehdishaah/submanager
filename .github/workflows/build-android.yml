@@ -21,6 +21,8 @@ jobs:
         run: npm ci
       - name: Build web app
         run: npm run build
+      - name: Capacitor add Android platform
+        run: npx cap add android
       - name: Capacitor sync Android
         run: npx cap sync android
       - name: Build debug APK
