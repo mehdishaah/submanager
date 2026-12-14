@@ -33,27 +33,12 @@ jobs:
       - name: Build web app
         run: npm run build
       - name: Capacitor sync Android
-        run: npx cap sync android 2>&1
-      - name: Debug - check gradle projects
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew projects 2>&1
-      - name: Debug - check app module
-        run: |
-          cd android
-          ./gradlew :app:dependencies --configuration debugCompileClasspath 2>&1 | head -50
+        run: npx cap sync android
       - name: Build debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace --info 2>&1 | tee build.log
-      - name: Upload build log on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: android/build.log
+          ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
