@@ -34,11 +34,15 @@ jobs:
         run: npm run build
       - name: Capacitor sync Android
         run: npx cap sync android 2>&1
-      - name: Debug - list gradle tasks
+      - name: Debug - check gradle projects
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew tasks --all 2>&1 | head -100
+          ./gradlew projects 2>&1
+      - name: Debug - check app module
+        run: |
+          cd android
+          ./gradlew :app:dependencies --configuration debugCompileClasspath 2>&1 | head -50
       - name: Build debug APK
         run: |
           cd android
