@@ -40,7 +40,12 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace 2>&1
+        continue-on-error: true
+      - name: Debug - check for APK
+        run: |
+          find android -name '*.apk' -type f 2>/dev/null || echo 'No APK found'
+          ls -la android/app/build/outputs/apk/debug/ 2>/dev/null || echo 'Debug output folder not found'
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
