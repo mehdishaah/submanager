@@ -61,11 +61,12 @@
 - **Goal**: Enable moving DB from Windows desktop to Android app (and vice versa) via backup file.
 - **Expected Result**: Backup/Restore works end-to-end between Windows and Android.
 - **Done**: 
+  - [x] Implement Android backup (downloadBlob with Filesystem + SAF)
+  - [x] Implement Android restore (file picker + loadDbBytes)
+  - [x] Verify cross-platform compatibility
 - **Remaining**: 
-  - [ ] Implement Android backup (downloadBlob with Filesystem + SAF)
-  - [ ] Implement Android restore (file picker + loadDbBytes)
-  - [ ] Verify cross-platform compatibility
-- **Next Step**: 
+- **Next Step**: Phase 4 - Build System & GitHub Actions Workflow
+- **Acceptance**: ✅ On Windows: Settings → Backup → saves .sqlite file. Transfer file to phone → On Android: Settings → Restore → picks file → app restarts with all data intact. API key empty on Android → user enters → sync works.
 
 ---
 
