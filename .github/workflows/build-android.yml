@@ -39,11 +39,16 @@ jobs:
           ls -la android/
           ls -la android/app/
           cat android/app/build.gradle
+      - name: Debug - gradle tasks
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew tasks --all
       - name: Build debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug --stacktrace --info
       - name: Find and copy APK
         run: |
           find android -name '*.apk' -type f 2>/dev/null
