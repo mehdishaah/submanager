@@ -70,3 +70,23 @@
 - انحراف از پلن: `mobile/native/bridge.ts` در این فاز فقط یک پل موقت (no-op) است تا ترتیب importها از اول درست باشد؛ پیاده‌سازی واقعی در فاز ۲.
 - تست‌نشده: بیلد Gradle/APK (SDK نصب نیست — طبق پلن جزو محدوده این سیستم نیست).
 
+### [فاز 2] لایه بومی و صفحه اتصال — DONE
+- تاریخ: 2026-12-16
+- فایل‌های جدید: `mobile/native/http.ts`, `mobile/native/secure.ts`, `mobile/native/files.ts`, `mobile/native/bridge.ts` (پیاده‌سازی کامل `window.desktop`), `mobile/screens/SettingsScreen.tsx` (کارت اتصال + اطلاعات حساب)
+- به‌روزرسانی: `mobile/start.tsx` (AppProvider + پوسته موقت ۴ تب)
+- نکات پیاده‌سازی:
+  - انتساب `window.desktop` کاملاً همگام و در سطح ماژول است؛ `bridge.ts` هیچ import زمان‌اجرایی از `src/` ندارد (فقط `import type`).
+  - IndexedDB با همان نام `subman` و store `kv` مثل مسیر مرورگر؛ خطای ذخیره با `setPersistErrorHandler` به UI می‌رسد.
+  - `secure.ts` با `registerPlugin('SecureKey')` + fallback کامل به localStorage و مهاجرت خودکار کلید (فاز ۸ فقط سمت جاوا را اضافه می‌کند).
+  - `files.ts`: `Filesystem.writeFile(Directory.Cache)` + `Share.share({files:[uri]})` — بدون مجوز ذخیره‌سازی.
+- خروجی واقعی پذیرش:
+  - `npm run typecheck:mobile` → EXIT=0
+  - `npm run build:mobile` → EXIT=0 · `mobile/dist/index.html` = 1,398.61 kB
+  - رشته‌ی `CapacitorHttp` در `mobile/dist/index.html` → پیدا شد (IndexOf=9033) ✓
+  - `grep -rn "window.desktop" mobile/` → فقط یک مورد، در `mobile/native/bridge.ts` ✓
+  - ترتیب ماژول‌ها در باندل (اثبات اجرای پل قبل از platform.ts): `dbSave failed`(bridge)=10913 < `AbortController`(platform)=68539 < `Bearer `(api)=220275 < `CREATE TABLE`(db)=1197133 < `AppProvider missing`(AppContext)=1204510 ✓
+  - `npm run build` (دسکتاپ) → EXIT=0 · `npx cap sync android` → EXIT=0
+- کامیت: `Phase 2: native bridge and api settings screen`
+- انحراف از پلن: `copyText` به‌جای import از `src/lib/platform` مستقل در `files.ts` نوشته شد تا bridge هیچ وابستگی زمان‌اجرایی به src نداشته باشد.
+- تست‌نشده: تست دستی «تست اتصال» با کلید واقعی روی گوشی (در انتظار APK — طبق بخش ۷.۲).
+
