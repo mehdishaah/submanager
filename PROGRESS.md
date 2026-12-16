@@ -166,3 +166,23 @@
 - کامیت: `Phase 8: secure key plugin`
 - تست‌نشده/ریسک: کامپایل واقعی جاوا روی این سیستم انجام نشد (بدون JDK/SDK). اگر بیلد CI به‌دلیل این فایل شکست خورد، طبق پلن فایل جاوا و ثبت آن حذف شود و fallback localStorage فعال بماند.
 
+### [فاز 9] پالایش و تحویل — DONE
+- تاریخ: 2026-12-16
+- کارها: حذف شاخه‌ی مرده‌ی صفحه‌ی placeholder در `mobile/start.tsx` (همه‌ی ۴ تب صفحه‌ی واقعی دارند)، آیکون/اسپلش تیره و نسخه‌ی `2.0.0` (از فاز ۱)، متن‌های فارسی نهایی و حالت‌های خالی/خطا، `dvh` و `safe-area` و ناحیه لمس ۴۴px (در `styles.css` و کامپوننت‌ها)، `ANDROID.md` و `REPORT.md`
+- خروجی واقعی پذیرش (بخش ۷.۱ پلن، اجراشده در همین لحظه):
+  - `npm run typecheck:mobile` → `typecheck_mobile=0`
+  - `npm run build:mobile` → `build_mobile=0` · `dist/index.html 1,555.55 kB`
+  - `npx cap sync android` → `cap_sync=0` · «Sync finished in 0.254s»
+  - `npm run build` (دسکتاپ) → `build_desktop=0`
+  - `git diff --stat main -- src desktop index.html vite.config.ts tsconfig.json` → خالی ✓
+  - `git log --oneline main..HEAD` → ۹ کامیت (Baseline + فازهای ۱ تا ۸) پیش از این کامیت؛ با کامیت همین فاز مجموعاً ۱۰ ✓
+  - فایل‌های بیلد ترک‌شده در گیت (`app/build/`, `assets/public`, `.gradle/`) → خالی ✓
+- کامیت: `Phase 9: polish, docs and report`
+- انحراف از پلن: هیچ (فقط مستندات و پالایش).
+- تست‌نشده: بیلد APK/Gradle و اجرای روی گوشی (خارج از محدوده این سیستم طبق پلن ۷.۱).
+
+### وضعیت پایانی (خلاصه)
+- همه‌ی فازهای ۰ تا ۹ انجام و کامیت شد. پذیرش محلی در هر فاز اجرا و ثبت شد.
+- مجموع کامیت‌ها روی شاخه: 10 (Baseline + ۹ فاز).
+- `main` دست‌نخورده؛ هیچ push/merge انجام نشد؛ فایل‌های untracked قبلی (`مستندات.html`, `.github/workflows/build-windows.yml`) نه add شدند نه تغییر کردند.
+

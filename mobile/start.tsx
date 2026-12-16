@@ -82,7 +82,7 @@ function MobileShell() {
         ) : page === 'settings' ? (
           <SettingsScreen />
         ) : (
-          <div className="grid h-64 place-items-center text-sm text-slate-500">در حال ساخت…</div>
+          <PlansScreen />
         )}
       </main>
 
