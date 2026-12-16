@@ -9,6 +9,7 @@ import { initNativeApp, setBaseBackHandler } from './native/app';
 import { setPersistErrorHandler } from './native/bridge';
 import DashboardScreen from './screens/DashboardScreen';
 import SubscriptionsScreen from './screens/SubscriptionsScreen';
+import ServiceDetailScreen from './screens/ServiceDetailScreen';
 import SettingsScreen from './screens/SettingsScreen';
 
 const TITLE: Record<string, string> = {
@@ -83,6 +84,7 @@ function MobileShell() {
 
       {(page === 'dashboard' || page === 'subs') && ready && <Fab onClick={() => setCreateOpen(true)} />}
       <TabBar page={page} onGo={go} />
+      {detailUser && <ServiceDetailScreen key={detailUser} username={detailUser} onClose={() => openService(null)} />}
     </div>
   );
 }

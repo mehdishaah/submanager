@@ -118,3 +118,15 @@
 - کامیت: `Phase 4: subscriptions list`
 - انحراف از پلن: جمع‌های پایین به‌صورت کارت انتهای فهرست (نه نوار چسبان) پیاده شد تا با Fab و نوار پایین تلاقی نکند؛ محتوا و اعداد همان است.
 
+### [فاز 5] جزئیات اشتراک، شیت‌های عملیات، سوابق، QR — DONE
+- تاریخ: 2026-12-16
+- فایل‌های جدید: `mobile/ui/Sheet.tsx` (شیت پایین با ثبت هندلر Back)، `mobile/screens/ServiceDetailScreen.tsx`، `mobile/screens/parts/{ActionSheet,LedgerList,MobileQr,EditForm}.tsx` + اتصال در `mobile/start.tsx`
+- جزئیات: دریافت زنده با `refreshOne` در باز کردن، QR + ساب‌لینک + کپی، کپی کانفیگ‌های تکی، کارت مصرف + نوار، ۶ فیلد اطلاعاتی، فرم ویرایش محلی با «محاسبه خودکار» و منبع هزینه، سوابق عملیات (بازشو)، شش عملیات در شیت.
+- خروجی واقعی پذیرش:
+  - `npm run typecheck:mobile` → TC_EXIT=0 · `npm run build:mobile` → BUILD_EXIT=0 (1,524.15 kB) · `npx cap sync android` → SYNC_EXIT=0
+  - بررسی برنامه‌ای اتصال شش عملیات به `src/lib/ops.ts`: `upgradeSize=used | upgradeTime=used | renewService=used | deleteService=used | changeSubLink=used | setServiceStatus=used | verifyService=used` ✓
+  - هیچ درخواست HTTP دستی در UI: `manual-http=false` (بدون `fetch(`/`httpRequest`/`api(` در ActionSheet) ✓
+  - متن تأیید مالی قبل از تغییر مبلغ: `confirm-before-patch=true` در `EditForm` ✓
+- کامیت: `Phase 5: service detail and operations`
+- انحراف از پلن: صفحه‌ی جزئیات به‌صورت تمام‌صفحه (`fixed inset-0 z-[35]`) باز می‌شود و شیت‌ها با z-40 و Modal تأیید مشترک با z-50 روی آن می‌آیند (ترتیب لایه‌ها آگاهانه انتخاب شد).
+
