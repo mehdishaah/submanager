@@ -154,3 +154,15 @@
 - کامیت: `Phase 7: plans and full settings`
 - تست‌نشده: رفتار واقعی `Share`/`Filesystem` و `<input type=file>` داخل WebView (نیازمند گوشی — بند ۹ چک‌لیست ۷.۲). در صورت شکست بازیابی، fallback پلن: پلاگین `@capawesome/capacitor-file-picker` هم‌نسخه ۷.
 
+### [فاز 8] ذخیره امن کلید (SecureKey + Android Keystore) — DONE
+- تاریخ: 2026-12-16
+- فایل‌های جدید/تغییر: `android/app/src/main/java/com/subman/android/SecureKeyPlugin.java` (جدید)، `android/app/src/main/java/com/subman/android/MainActivity.java` (ثبت پلاگین قبل از `super.onCreate`)
+- جزئیات پلاگین: `@CapacitorPlugin(name = "SecureKey")` با متدهای `get/set/remove/isAvailable`؛ AES/GCM/NoPadding با کلید ۲۵۶ بیتی در `AndroidKeyStore` (alias `subman_api_key`)، IV تصادفی ۱۲ بایتی + ciphertext به‌صورت base64 در SharedPreferences خصوصی (`subman_secure`)، tag 128 بیتی. اگر کلید Keystore از دست برود (نصب مجدد) مقدار پاک می‌شود و رشته خالی برمی‌گردد.
+- سمت JS: `mobile/native/secure.ts` از فاز ۲ آماده است (registerPlugin + fallback localStorage + مهاجرت خودکار).
+- خروجی واقعی پذیرش:
+  - `npm run typecheck:mobile` → TC=0 · `npm run build:mobile` → BUILD=0 (1,555.65 kB) · `npx cap sync android` → SYNC=0
+  - `grep -n "registerPlugin" android/app/src/main/java/com/subman/android/MainActivity.java` → خط 12: `registerPlugin(SecureKeyPlugin.class);` ✓
+  - کد جاوا کاملاً ASCII است (`non-ascii-chars=0`) تا در بیلد CI با locale غیر UTF-8 خطا ندهد ✓
+- کامیت: `Phase 8: secure key plugin`
+- تست‌نشده/ریسک: کامپایل واقعی جاوا روی این سیستم انجام نشد (بدون JDK/SDK). اگر بیلد CI به‌دلیل این فایل شکست خورد، طبق پلن فایل جاوا و ثبت آن حذف شود و fallback localStorage فعال بماند.
+
