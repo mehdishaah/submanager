@@ -90,3 +90,18 @@
 - انحراف از پلن: `copyText` به‌جای import از `src/lib/platform` مستقل در `files.ts` نوشته شد تا bridge هیچ وابستگی زمان‌اجرایی به src نداشته باشد.
 - تست‌نشده: تست دستی «تست اتصال» با کلید واقعی روی گوشی (در انتظار APK — طبق بخش ۷.۲).
 
+### [فاز 3] پوسته نهایی و داشبورد — DONE
+- تاریخ: 2026-12-16
+- فایل‌های جدید: `mobile/ui/TopBar.tsx`, `mobile/ui/TabBar.tsx`, `mobile/ui/Screen.tsx`, `mobile/ui/Fab.tsx`, `mobile/native/app.ts`, `mobile/screens/DashboardScreen.tsx`, `mobile/screens/parts/{MiniStat,StatGrid,PeriodChips,EmptyNotice}.tsx`
+- بازنویسی `mobile/start.tsx`: پوسته نهایی (TopBar + بدنه + TabBar + Fab) با `AppProvider`
+- دکمه Back اندروید: `native/app.ts` یک استک هندلر دارد (`pushBackHandler` برای شیت‌ها + `setBaseBackHandler` پوسته). ترتیب: شیت باز → جزئیات → بازگشت به داشبورد → خروج (`App.exitApp`). قبل از خروج `flushPersist()` صدا زده می‌شود. رویدادهای `pause` و `appStateChange` هم flush می‌کنند.
+- داشبورد: همه‌ی کارت‌ها/آمار/نمودار/بازه/هشدارها + دکمه به‌روزرسانی با درصد و «توقف» + فهرست نزدیک به پایان؛ اعداد فقط از `currentTotals`/`periodStats`/`buildBuckets` (بدون فرمول جدید)؛ کامپوننت‌های `Stat`, `Card`, `Alert`, `Badge`, `Button`, `Progress` از `src/components/ui` و `SalesChart`/`PeriodPicker` از `src/components/common` بدون تغییر استفاده می‌شوند.
+- خروجی واقعی پذیرش:
+  - `npm run typecheck:mobile` → TC_EXIT=0
+  - `npm run build:mobile` → BUILD_EXIT=0 · `mobile/dist/index.html` = 1,461.81 kB
+  - `grep "fetch(" mobile/screens mobile/ui` → خالی ✓ (هیچ درخواست شبکه‌ای دستی در UI)
+  - `grep "Modal" mobile/**/*.tsx` → خالی ✓ (هیچ Modal دسکتاپی در صفحات موبایل استفاده نشده)
+  - `npx cap sync android` → SYNC_EXIT=0 · `npm run build` → DESKTOP_BUILD_EXIT=0
+- کامیت: `Phase 3: mobile shell and dashboard`
+- انحراف از پلن: `PeriodChips.tsx` یک بسته‌بندی نازک حول همان `PeriodPicker` مشترک است (برای اسکرول افقی نوار بازه در صفحه باریک) — کامپوننت اصلی استفاده و تغییرنشده می‌ماند. تأییدیه‌های `confirm` در AppProvider از `Modal` مشترک دسکتاپ استفاده می‌کنند (کد src قابل تغییر نیست)؛ فقط صفحه‌های موبایل Modal اختصاصی ندارند.
+
