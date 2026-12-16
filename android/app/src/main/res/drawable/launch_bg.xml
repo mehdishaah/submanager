@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- پس‌زمینه‌ی صفحه‌ی لانچ: گرادیان تیره (به‌جای اسپلش سفید پیش‌فرض) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="640dp"
+    android:viewportWidth="320"
+    android:viewportHeight="640">
+    <path android:pathData="M0,0h320v640h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="320"
+                android:endY="640">
+                <item
+                    android:color="#0F172A"
+                    android:offset="0" />
+                <item
+                    android:color="#1E1B4B"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
