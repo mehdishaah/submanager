@@ -105,3 +105,16 @@
 - کامیت: `Phase 3: mobile shell and dashboard`
 - انحراف از پلن: `PeriodChips.tsx` یک بسته‌بندی نازک حول همان `PeriodPicker` مشترک است (برای اسکرول افقی نوار بازه در صفحه باریک) — کامپوننت اصلی استفاده و تغییرنشده می‌ماند. تأییدیه‌های `confirm` در AppProvider از `Modal` مشترک دسکتاپ استفاده می‌کنند (کد src قابل تغییر نیست)؛ فقط صفحه‌های موبایل Modal اختصاصی ندارند.
 
+### [فاز 4] فهرست اشتراک‌ها — DONE
+- تاریخ: 2026-12-16
+- فایل‌های جدید: `mobile/screens/SubscriptionsScreen.tsx`, `mobile/screens/parts/ServiceCard.tsx`, `mobile/screens/parts/PendingBox.tsx` + اتصال در `mobile/start.tsx`
+- امکانات: جست‌وجو (username/مشتری/توضیح/پلن)، ۸ فیلتر با شمارنده، بازه زمانی، صفحه‌بندی ۵۰تایی، به‌روزرسانی کامل با درصد و «توقف»، جمع‌های پایین صفحه، حالت خالی، «یافت نشد در API»، جعبه‌ی «ساخت نامشخص» (بررسی/اتصال/انصراف)
+- خروجی واقعی پذیرش:
+  - `npm run typecheck:mobile` → TC_EXIT=0
+  - `npm run build:mobile` → BUILD_EXIT=0 · `mobile/dist/index.html` = 1,476.78 kB
+  - `npx cap sync android` → SYNC_EXIT=0
+  - مقایسه‌ی برنامه‌ای منطق فیلتر: استخراج شرط‌های `match()` از `src/pages/Subscriptions.tsx` و `mobile/screens/SubscriptionsScreen.tsx` → `identical=true` ✓
+  - فهرست «حذف‌شده‌ها» در `ServiceCard` فیلد «برگشت:» (refund) را نشان می‌دهد و در جمع‌های پایین، «برگشت به کیف پول» محاسبه می‌شود ✓
+- کامیت: `Phase 4: subscriptions list`
+- انحراف از پلن: جمع‌های پایین به‌صورت کارت انتهای فهرست (نه نوار چسبان) پیاده شد تا با Fab و نوار پایین تلاقی نکند؛ محتوا و اعداد همان است.
+

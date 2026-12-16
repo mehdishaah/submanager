@@ -8,6 +8,7 @@ import { Fab } from './ui/Fab';
 import { initNativeApp, setBaseBackHandler } from './native/app';
 import { setPersistErrorHandler } from './native/bridge';
 import DashboardScreen from './screens/DashboardScreen';
+import SubscriptionsScreen from './screens/SubscriptionsScreen';
 import SettingsScreen from './screens/SettingsScreen';
 
 const TITLE: Record<string, string> = {
@@ -71,6 +72,8 @@ function MobileShell() {
           </div>
         ) : page === 'dashboard' ? (
           <DashboardScreen />
+        ) : page === 'subs' ? (
+          <SubscriptionsScreen />
         ) : page === 'settings' ? (
           <SettingsScreen />
         ) : (
