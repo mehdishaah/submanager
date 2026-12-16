@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- رنگ‌های برند (هم‌رنگ نسخه دسکتاپ) -->
+    <color name="colorPrimary">#4F46E5</color>
+    <color name="colorPrimaryDark">#0F172A</color>
+    <color name="colorAccent">#8B5CF6</color>
+
+    <!-- پس‌زمینه‌ی لانچ: تیره (به‌جای اسپلش سفید پیش‌فرض) -->
+    <color name="launch_background">#0F172A</color>
+    <color name="status_bar">#0F172A</color>
+</resources>
