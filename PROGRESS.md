@@ -130,3 +130,15 @@
 - کامیت: `Phase 5: service detail and operations`
 - انحراف از پلن: صفحه‌ی جزئیات به‌صورت تمام‌صفحه (`fixed inset-0 z-[35]`) باز می‌شود و شیت‌ها با z-40 و Modal تأیید مشترک با z-50 روی آن می‌آیند (ترتیب لایه‌ها آگاهانه انتخاب شد).
 
+### [فاز 6] ساخت اشتراک — DONE
+- تاریخ: 2026-12-16
+- فایل جدید: `mobile/screens/CreateSubscriptionScreen.tsx` + اتصال در `mobile/start.tsx` (وقتی `createOpen` از AppContext روشن شود)
+- امکانات: تب پولی/تست، انتخاب پلن یا «سفارشی»، حجم/مدت با محدودیت‌های `me`، قیمت فروش، هزینه و سود آنی، هشدار کمبود موجودی، مشتری/توضیح، دیالوگ تأیید مالی، نتیجه موفق با QR/ساب‌لینک/کپی/خلاصه، نتیجه نامشخص → «رفتن به بررسی وضعیت» (تب اشتراک‌ها)
+- خروجی واقعی پذیرش:
+  - `npm run typecheck:mobile` → TC_EXIT=0 · `npm run build:mobile` → BUILD_EXIT=0 (1,540.60 kB) · `npx cap sync android` → SYNC_EXIT=0
+  - هزینه با `costFor(pricing, gig, day)` محاسبه می‌شود → `costFor=true` ✓
+  - هیچ درخواست شبکه‌ای در صفحه به‌جز `create` (که در ops.ts است) وجود ندارد → `apiCalls=false` ✓
+  - `refreshMe` فقط در صورت نبود `me` صدا زده می‌شود → `refreshMeOnlyIfNoMe=true` ✓
+- کامیت: `Phase 6: create subscription screen`
+- انحراف از پلن: صفحه به‌صورت تمام‌صفحه (نه Modal) است؛ متن تأیید مالیِ `confirm` به‌صورت رشته‌ی ساده (نه ReactNode) است چون `ConfirmOpts.body` هر دو را می‌پذیرد و Modal مشترک آن را رندر می‌کند.
+
