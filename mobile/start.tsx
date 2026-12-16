@@ -11,6 +11,7 @@ import DashboardScreen from './screens/DashboardScreen';
 import SubscriptionsScreen from './screens/SubscriptionsScreen';
 import ServiceDetailScreen from './screens/ServiceDetailScreen';
 import CreateSubscriptionScreen from './screens/CreateSubscriptionScreen';
+import PlansScreen from './screens/PlansScreen';
 import SettingsScreen from './screens/SettingsScreen';
 
 const TITLE: Record<string, string> = {
@@ -76,6 +77,8 @@ function MobileShell() {
           <DashboardScreen />
         ) : page === 'subs' ? (
           <SubscriptionsScreen />
+        ) : page === 'plans' ? (
+          <PlansScreen />
         ) : page === 'settings' ? (
           <SettingsScreen />
         ) : (

@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react';
-import { CheckCircle2, Eye, EyeOff, KeyRound, PlugZap, ShieldCheck, XCircle } from 'lucide-react';
-import { Alert, Button, Card, Field, Input } from '@/components/ui';
+import { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, DatabaseBackup, Eye, EyeOff, FileClock, KeyRound, PlugZap, RefreshCw, ShieldCheck, Upload, XCircle } from 'lucide-react';
+import { Alert, Badge, Button, Card, Field, Input } from '@/components/ui';
 import { useApp } from '@/store/AppContext';
 import { api, ApiError, getMe, normalizeApiUrl, setApiConfig, validKeyFormat, type MeResult } from '@/lib/api';
+import { clearLogs, exportDb, listLogs, restoreDb } from '@/lib/db';
 import { getSecret, platformInfo } from '@/lib/platform';
 import { fmtDateTime, num, toman } from '@/lib/format';
 import { logInfo } from '@/lib/logger';
+import { Sheet } from '../ui/Sheet';
+import { bytesToBase64, saveFileShare, textToBase64 } from '../native/files';
 
 interface TestResult {
   ok: boolean;
@@ -16,13 +19,15 @@ interface TestResult {
 
 /** صفحه تنظیمات موبایل — در فاز ۲ فقط کارت اتصال؛ در فاز ۷ کامل می‌شود */
 export default function SettingsScreen() {
-  const { apiUrl, hasKey, saveConfig, meLoading, meAt, refreshMe, toast } = useApp();
+  const { apiUrl, hasKey, saveConfig, me, meLoading, meAt, refreshMe, toast, confirm } = useApp();
   const [url, setUrl] = useState(apiUrl);
   const [key, setKey] = useState('');
   const [show, setShow] = useState(false);
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<TestResult | null>(null);
   const [info, setInfo] = useState<{ version: string; dbPath: string; secure: boolean } | null>(null);
+  const [logsOpen, setLogsOpen] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     void platformInfo().then((i) => setInfo({ version: i.version, dbPath: i.dbPath, secure: i.secure }));
@@ -77,6 +82,39 @@ export default function SettingsScreen() {
       setApiConfig(apiUrl, savedKey);
       setTesting(false);
     }
+  };
+
+  const backup = async () => {
+    const d = new Date();
+    const name = `subman-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}.sqlite`;
+    try {
+      await saveFileShare(name, bytesToBase64(exportDb()), 'application/vnd.sqlite3', 'ذخیره نسخه پشتیبان');
+      toast('success', 'نسخه پشتیبان آماده است (کلید API در آن نیست).');
+    } catch (e) {
+      console.error(e);
+      toast('error', 'تهیه نسخه پشتیبان ممکن نشد.');
+    }
+  };
+
+  const restore = async (f: File | undefined) => {
+    if (!f) return;
+    const ok = await confirm({
+      title: 'بازیابی پایگاه داده',
+      danger: true,
+      confirmText: 'بازیابی',
+      body: 'اطلاعات محلی فعلی (اشتراک‌ها، پلن‌ها، اطلاعات مالی و سوابق) با محتوای فایل پشتیبان جایگزین می‌شود. ادامه می‌دهید؟',
+    });
+    if (!ok) {
+      if (fileRef.current) fileRef.current.value = '';
+      return;
+    }
+    try {
+      await restoreDb(new Uint8Array(await f.arrayBuffer()));
+      toast('success', 'پایگاه داده بازیابی شد.');
+    } catch (e) {
+      toast('error', e instanceof Error ? e.message : 'بازیابی ناموفق بود؛ فایل معتبر نیست.');
+    }
+    if (fileRef.current) fileRef.current.value = '';
   };
 
   return (
@@ -173,16 +211,179 @@ export default function SettingsScreen() {
           <div>
             <h2 className="text-sm font-bold text-slate-900">اطلاعات حساب از API</h2>
             <p className="text-[11px] leading-5 text-slate-500">
-              {meAt ? `آخرین دریافت: ${fmtDateTime(meAt)}` : 'پس از ذخیره تنظیمات دریافت می‌شود'}
+              {meAt ? `آخرین دریافت: ${fmtDateTime(meAt)} · محاسبه هزینه‌ها از همین قیمت‌ها انجام می‌شود` : 'پس از ذخیره تنظیمات دریافت می‌شود'}
             </p>
           </div>
-          <Button size="sm" loading={meLoading} onClick={() => void refreshMe()} disabled={!hasKey}>
+          <Button size="sm" loading={meLoading} onClick={() => void refreshMe()} disabled={!hasKey} icon={<RefreshCw className="size-4" />}>
             به‌روزرسانی
+          </Button>
+        </div>
+        {me ? (
+          <div className="mt-3 space-y-2">
+            <KvBlock
+              title="کیف پول و قیمت‌ها"
+              rows={[
+                ['موجودی', toman(me.balance)],
+                ['قیمت هر گیگ', toman(me.prices.per_gb)],
+                ['قیمت هر روز', toman(me.prices.per_day)],
+                ['هر روز نامحدود', me.prices.unlimited_per_day ? toman(me.prices.unlimited_per_day) : 'غیرفعال'],
+                ['هزینه تست', toman(me.prices.test)],
+                ['تعرفه اختصاصی', me.prices.custom ? 'بله' : 'خیر'],
+              ]}
+            />
+            <KvBlock
+              title="محدودیت‌های ساخت"
+              rows={[
+                ['حجم', `${num(me.limits.min_gig, 2)} تا ${num(me.limits.max_gig)} گیگ`],
+                ['مدت', `${num(me.limits.min_day)} تا ${num(me.limits.max_day)} روز`],
+                ['حداقل افزایش حجم', `${num(me.limits.min_add_gig)} گیگ`],
+                ['حداقل افزایش مدت', `${num(me.limits.min_add_day)} روز`],
+                ['اشتراک نامحدود', me.limits.unlimited_enabled ? 'فعال' : 'غیرفعال'],
+              ]}
+            />
+            <KvBlock
+              title="اشتراک تست"
+              rows={[
+                ['وضعیت', me.limits.test_enabled ? 'فعال' : 'غیرفعال'],
+                ['حجم تست', `${num(me.limits.test_gig, 2)} گیگ`],
+                ['مدت تست', `${num(me.limits.test_day)} روز`],
+                ['استفاده‌شده', `${num(me.limits.tests_used)} از ${num(me.limits.max_tests)}`],
+                ['اشتراک‌های API', me.services ? `${num(me.services.total)} (فعال: ${num(me.services.active)})` : '—'],
+              ]}
+            />
+          </div>
+        ) : (
+          <p className="mt-3 text-[11px] text-slate-500">{hasKey ? (meLoading ? 'در حال دریافت…' : 'اطلاعات حساب هنوز دریافت نشده است.') : 'ابتدا اتصال را تنظیم کنید.'}</p>
+        )}
+      </Card>
+
+      <Card className="p-4">
+        <div className="flex items-center gap-3">
+          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
+            <DatabaseBackup className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-slate-900">پایگاه داده محلی (SQLite)</h2>
+            <p className="text-[11px] leading-5 text-slate-500">کلید API در پشتیبان قرار نمی‌گیرد.</p>
+          </div>
+        </div>
+        <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+          <span className="text-slate-400">مسیر ذخیره: </span>
+          <span className="selectable">{info?.dbPath ?? '…'}</span>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button className="flex-1" icon={<DatabaseBackup className="size-4" />} onClick={() => void backup()}>
+            نسخه پشتیبان
+          </Button>
+          <Button className="flex-1" icon={<Upload className="size-4" />} onClick={() => fileRef.current?.click()}>
+            بازیابی از فایل
+          </Button>
+          <input ref={fileRef} type="file" accept=".sqlite,.db,.sqlite3" className="hidden" onChange={(e) => void restore(e.target.files?.[0])} />
+        </div>
+        <p className="mt-2 text-[10px] leading-5 text-slate-400">پس از تهیه پشتیبان، در شیت اندروید مقصد (Files/Downloads/Telegram) را انتخاب کنید.</p>
+      </Card>
+
+      <Card className="p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
+              <FileClock className="size-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-slate-900">گزارش رویدادها</h2>
+              <p className="text-[11px] leading-5 text-slate-500">کلید API و لینک‌ها در لاگ ثبت نمی‌شوند.</p>
+            </div>
+          </div>
+          <Button size="sm" onClick={() => setLogsOpen(true)}>
+            مشاهده
           </Button>
         </div>
       </Card>
 
-      <p className="px-1 text-[11px] text-slate-400">نسخه نرم‌افزار: {info?.version ?? '—'}</p>
+      <p className="px-1 pb-2 text-[11px] text-slate-400">نسخه نرم‌افزار: {info?.version ?? '—'}</p>
+
+      <LogsSheet open={logsOpen} onClose={() => setLogsOpen(false)} />
     </div>
   );
 }
+
+function KvBlock({ title, rows }: { title: string; rows: [string, string][] }) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-200">
+      <div className="border-b border-slate-100 bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-600">{title}</div>
+      <div className="divide-y divide-slate-100 text-[12px]">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-2 px-3 py-1.5">
+            <span className="text-slate-500">{k}</span>
+            <b className="text-slate-800">{v}</b>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** گزارش رویدادها: مشاهده، ذخیره به فایل، پاک کردن (همه با تأیید) */
+function LogsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { confirm, toast } = useApp();
+  const [rows, setRows] = useState<ReturnType<typeof listLogs>>([]);
+
+  useEffect(() => {
+    if (open) setRows(listLogs(300));
+  }, [open]);
+
+  const save = async () => {
+    const text = rows.map((r) => `${fmtDateTime(r.ts)} [${r.level}] ${r.msg}`).join('\n');
+    try {
+      await saveFileShare('subman-log.txt', textToBase64(text), 'text/plain', 'ذخیره فایل لاگ');
+      toast('success', 'فایل لاگ آماده ذخیره است.');
+    } catch {
+      toast('error', 'ذخیره فایل لاگ ممکن نشد.');
+    }
+  };
+
+  const clear = async () => {
+    if (await confirm({ title: 'پاک کردن لاگ‌ها', danger: true, confirmText: 'پاک کن', body: 'همه گزارش‌های ثبت‌شده حذف شوند؟' })) {
+      clearLogs();
+      setRows([]);
+      toast('info', 'لاگ‌ها پاک شد.');
+    }
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      size="lg"
+      title="گزارش رویدادها"
+      footer={
+        <div className="flex gap-2">
+          <Button size="sm" variant="ghost" onClick={() => void save()} disabled={!rows.length} className="flex-1">
+            ذخیره فایل
+          </Button>
+          <Button size="sm" variant="danger" onClick={() => void clear()} disabled={!rows.length} className="flex-1">
+            پاک کردن
+          </Button>
+          <Button size="sm" onClick={onClose} className="flex-1">
+            بستن
+          </Button>
+        </div>
+      }
+    >
+      {rows.length === 0 ? (
+        <p className="py-8 text-center text-[12px] text-slate-400">گزارشی ثبت نشده است.</p>
+      ) : (
+        <div className="selectable divide-y divide-slate-100 text-[10px]">
+          {rows.map((r) => (
+            <div key={r.id} className="flex items-start gap-2 py-1.5">
+              <span className="w-24 shrink-0 text-slate-400">{fmtDateTime(r.ts)}</span>
+              <Badge tone={r.level === 'error' ? 'red' : r.level === 'warn' ? 'amber' : 'gray'}>{r.level}</Badge>
+              <span className="ltr flex-1 break-all text-start text-slate-700">{r.msg}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+

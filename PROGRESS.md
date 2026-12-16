@@ -142,3 +142,15 @@
 - کامیت: `Phase 6: create subscription screen`
 - انحراف از پلن: صفحه به‌صورت تمام‌صفحه (نه Modal) است؛ متن تأیید مالیِ `confirm` به‌صورت رشته‌ی ساده (نه ReactNode) است چون `ConfirmOpts.body` هر دو را می‌پذیرد و Modal مشترک آن را رندر می‌کند.
 
+### [فاز 7] پلن‌ها + تنظیمات کامل — DONE
+- تاریخ: 2026-12-16
+- فایل‌های جدید/تغییر: `mobile/screens/PlansScreen.tsx` (جدید)، `mobile/screens/SettingsScreen.tsx` (کامل شد)، `mobile/native/files.ts` (+`bytesToBase64` و `textToBase64`)، `mobile/start.tsx` (اتصال PlansScreen)
+- پلن‌ها: ساخت/ویرایش/حذف (با تأیید)، اعتبارسنجی بر اساس `me`، نمایش هزینه ساخت و سود هر پلن، حالت خالی، شیت پایین برای فرم
+- تنظیمات: کارت اتصال (از فاز ۲)، سه بلوک اطلاعات حساب (کیف پول/قیمت‌ها، محدودیت‌های ساخت، اشتراک تست)، کارت پایگاه داده با مسیر ذخیره + پشتیبان‌گیری (`Filesystem` + `Share`) + بازیابی از `input[type=file]` با تأیید، گزارش رویدادها در شیت (مشاهده/ذخیره فایل/پاک کردن با تأیید)، نسخه نرم‌افزار
+- خروجی واقعی پذیرش:
+  - `npm run typecheck:mobile` → TC_EXIT=0 · `npm run build:mobile` → BUILD_EXIT=0 (1,555.65 kB) · `npx cap sync android` → SYNC_EXIT=0 · `npm run build` → DESKTOP=0
+  - نام فایل پشتیبان با پسوند `.sqlite` و تاریخ‌دار: regex `subman-backup-${...}.sqlite` → `sqlite-name=true` ✓
+  - `restoreDb` فقط پس از تأیید: `confirm-before-restore=true` ✓
+- کامیت: `Phase 7: plans and full settings`
+- تست‌نشده: رفتار واقعی `Share`/`Filesystem` و `<input type=file>` داخل WebView (نیازمند گوشی — بند ۹ چک‌لیست ۷.۲). در صورت شکست بازیابی، fallback پلن: پلاگین `@capawesome/capacitor-file-picker` هم‌نسخه ۷.
+
